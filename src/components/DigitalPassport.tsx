@@ -2,7 +2,7 @@
 
 import React from "react";
 import { FamilyMember } from "@/types/citizen";
-import { calculateAge, getLifeStage, getMemberMonthlyFutureSupport, formatAZN } from "@/lib/economy";
+import { formatAZN, getCitizenCapitalSnapshot } from "@/lib/economy";
 import { AgingAvatar } from "./AgingAvatar";
 
 interface DigitalPassportProps {
@@ -29,9 +29,7 @@ export function DigitalPassport({
   houseNumber,
   yearsAhead,
 }: DigitalPassportProps) {
-  const age = calculateAge(member.birthYear, member.birthMonth, yearsAhead);
-  const stage = getLifeStage(age);
-  const support = getMemberMonthlyFutureSupport(member, yearsAhead);
+  const snapshot = getCitizenCapitalSnapshot(member, yearsAhead);
 
   return (
     <div className="relative overflow-hidden rounded-2xl border border-amber-400/30 bg-gradient-to-br from-[#0F1E36] via-[#132645] to-[#0B1528] p-5 shadow-xl text-slate-100">
@@ -61,7 +59,7 @@ export function DigitalPassport({
       <div className="mt-4 flex items-center gap-4">
         <div className="shrink-0 rounded-xl bg-slate-900/70 border border-white/10 p-2 flex items-end justify-center w-[96px] h-[112px]">
           <AgingAvatar
-            age={age}
+            age={snapshot.age}
             gender={member.gender}
             skinTone={member.skinTone}
             hairColor={member.hairColor}
@@ -81,7 +79,7 @@ export function DigitalPassport({
             <div>
               <p className="text-[11px] text-slate-400">Yaş / Mərhələ</p>
               <p className="font-medium text-sky-300">
-                {age} yaş · {stage.label}
+                {snapshot.age} yaş · {snapshot.stage.label}
               </p>
             </div>
             <div>
@@ -99,16 +97,28 @@ export function DigitalPassport({
         </div>
       </div>
 
-      {/* Rights & Monthly Dividend Footer */}
+      {/* Capital & Rights Footer */}
       <div className="mt-4 pt-3 border-t border-white/10 space-y-2">
         <div className="flex items-center justify-between text-xs">
-          <span className="text-slate-400">Aylıq Rifah & Təqaüd Payı:</span>
-          <span className="font-semibold text-emerald-400">
-            +{formatAZN(support.energyDividend + support.ageSupport)} / ay
+          <span className="text-slate-400">
+            {snapshot.isChildAccount ? "Uşaq Gələcək Kapitalı:" : "Vətəndaş Kapitalı:"}
+          </span>
+          <span className="font-semibold text-amber-300 font-mono">
+            {formatAZN(snapshot.capitalPrincipalAZN)}
           </span>
         </div>
-        <div className="flex flex-wrap gap-1.5">
-          {stage.rights.map((right) => (
+        <div className="flex items-center justify-between text-xs">
+          <span className="text-slate-400">
+            {snapshot.isChildAccount
+              ? "Aylıq Sosial Dəstək (Temettü fonda yığılır):"
+              : "Aylıq 3% Temettü & Dəstək:"}
+          </span>
+          <span className="font-semibold text-emerald-400">
+            +{formatAZN(snapshot.monthlyDividendAZN + snapshot.monthlyAgeSupportAZN)} / ay
+          </span>
+        </div>
+        <div className="flex flex-wrap gap-1.5 pt-1">
+          {snapshot.stage.rights.map((right) => (
             <span
               key={right}
               className="rounded-full bg-white/5 border border-white/10 px-2.5 py-0.5 text-[11px] text-slate-300"

@@ -5,26 +5,33 @@ import { Household } from "@/types/citizen";
 import { getRegionById } from "@/lib/regions";
 import {
   BASE_YEAR,
-  calculateAge,
   calculateEconomicComparison,
   formatAZN,
-  getLifeStage,
-  getMemberMonthlyFutureSupport,
+  getCitizenCapitalSnapshot,
 } from "@/lib/economy";
-import { AgingAvatar } from "./AgingAvatar";
+import { FamilyScene3D } from "./FamilyScene3D";
+import { GelecekBank } from "./GelecekBank";
 import { DigitalPassport } from "./DigitalPassport";
 import { AzerbaijanMapTravel } from "./AzerbaijanMapTravel";
 
 interface DashboardProps {
   household: Household;
+  authLabel: string | null;
+  syncStatus: string | null;
+  onOpenAuth: () => void;
+  onSignOut: () => void;
   onUpdateHousehold: (next: Household) => void;
   onReset: () => void;
 }
 
-type ActiveTab = "home" | "passports" | "map";
+type ActiveTab = "home" | "bank" | "passports" | "map";
 
 export function Dashboard({
   household,
+  authLabel,
+  syncStatus,
+  onOpenAuth,
+  onSignOut,
   onUpdateHousehold,
   onReset,
 }: DashboardProps) {
@@ -45,7 +52,7 @@ export function Dashboard({
   return (
     <div className="max-w-6xl mx-auto px-4 py-6 sm:py-8 space-y-6">
       {/* Top Civic Header */}
-      <header className="rounded-2xl border border-white/10 bg-[#0D172A]/95 p-4 sm:p-5 flex flex-col md:flex-row md:items-center md:justify-between gap-4">
+      <header className="rounded-2xl border border-white/10 bg-[#0D172A]/95 p-4 sm:p-5 flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
         <div className="flex items-center gap-3.5">
           <div className="h-11 w-11 rounded-xl bg-gradient-to-br from-[#00B5E2] via-[#EF3340] to-[#00AF66] p-[2px] shrink-0">
             <div className="h-full w-full rounded-[10px] bg-[#0B1220] flex items-center justify-center font-bold text-sm text-white">
@@ -60,6 +67,11 @@ export function Dashboard({
               <span className="rounded-full bg-emerald-500/15 border border-emerald-400/30 px-2.5 py-0.5 text-[11px] font-medium text-emerald-300">
                 {household.familyName}
               </span>
+              {syncStatus && (
+                <span className="rounded-full bg-sky-500/15 border border-sky-400/30 px-2.5 py-0.5 text-[10px] text-sky-300">
+                  {syncStatus}
+                </span>
+              )}
             </div>
             <p className="text-xs text-slate-400 mt-0.5">
               Ünvan:{" "}
@@ -78,8 +90,9 @@ export function Dashboard({
           {(
             [
               { id: "home", label: "Mənim Evim" },
+              { id: "bank", label: "Gələcək Bank" },
               { id: "passports", label: `Pasportlar (${household.members.length})` },
-              { id: "map", label: "Xəritə & Sürət Qatarı" },
+              { id: "map", label: "Xəritə & Qatar" },
             ] as const
           ).map((tab) => (
             <button
@@ -96,6 +109,25 @@ export function Dashboard({
             </button>
           ))}
 
+          {authLabel ? (
+            <button
+              type="button"
+              onClick={onSignOut}
+              className="rounded-xl px-3 py-2 text-xs text-emerald-300 border border-emerald-400/30 bg-emerald-500/10 hover:bg-emerald-500/20 transition cursor-pointer"
+              title="Çıxış et"
+            >
+              {authLabel} · Çıxış
+            </button>
+          ) : (
+            <button
+              type="button"
+              onClick={onOpenAuth}
+              className="rounded-xl px-3 py-2 text-xs font-semibold text-amber-300 border border-amber-400/35 bg-amber-400/10 hover:bg-amber-400/20 transition cursor-pointer"
+            >
+              Vətəndaş Girişi
+            </button>
+          )}
+
           <button
             type="button"
             onClick={onReset}
@@ -106,13 +138,13 @@ export function Dashboard({
         </div>
       </header>
 
-      {/* Time Travel Control Bar (Visible on Home & Passports) */}
+      {/* Time Travel Control Bar */}
       {activeTab !== "map" && (
         <section className="rounded-2xl border border-sky-400/25 bg-gradient-to-r from-[#0F1E36] to-[#11273A] p-5">
           <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 mb-3">
             <div>
               <p className="text-xs uppercase tracking-wider text-sky-300 font-semibold">
-                Zaman Simulyatoru · Yaşlanan Ailə və Rifah Proqnozu
+                Zaman Simulyatoru · 3D Yaşlanan Ailə və Kapital Fondu Artımı
               </p>
               <h2 className="text-xl font-bold text-white mt-0.5">
                 İl: {BASE_YEAR + yearsAhead}{" "}
@@ -158,65 +190,57 @@ export function Dashboard({
         </section>
       )}
 
-      {/* TAB 1: HOME & ECONOMIC MIRROR */}
+      {/* TAB 1: HOME, 3D FAMILY & SOVEREIGN ECONOMY MIRROR */}
       {activeTab === "home" && (
         <div className="space-y-6">
-          {/* Living Family Portrait */}
-          <section className="rounded-2xl border border-white/10 bg-[#0D172A] p-5 sm:p-6">
-            <div className="flex flex-wrap items-center justify-between gap-2 mb-5">
+          {/* Interactive 3D Aging Family Stage */}
+          <section className="rounded-2xl border border-white/10 bg-[#0D172A] p-5 sm:p-6 space-y-5">
+            <div className="flex flex-wrap items-center justify-between gap-3">
               <div>
                 <h3 className="text-lg font-semibold text-white">
-                  Ailə Portreti ({BASE_YEAR + yearsAhead})
+                  3D Yaşayan Ailə Səhnəsi ({BASE_YEAR + yearsAhead})
                 </h3>
                 <p className="text-xs text-slate-400">
-                  Zaman çubuğunu sürüşdürdükcə uşaqlar böyüyür, yaş mərhələləri və
-                  dövlət dəstəkləri avtomatik yenilənir.
+                  Zaman çubuğunu sürüşdürdükcə 3D karakterlər böyüyür, yaşlanır və
+                  adlarına çalışan Vətəndaş Kapitalı mürəkkəb gəlirlə artır.
                 </p>
               </div>
-              <span className="rounded-full bg-emerald-500/15 border border-emerald-400/30 px-3 py-1 text-xs font-semibold text-emerald-300">
-                Ailənin Aylıq Rifah Payı: +
-                {formatAZN(
-                  comparison.futureAz.monthlyEnergyDividend +
-                    comparison.futureAz.monthlyAgeRightsSupport
-                )}
-              </span>
+              <div className="rounded-xl bg-amber-400/10 border border-amber-400/30 px-3.5 py-2 text-right">
+                <p className="text-[10px] uppercase tracking-wider text-amber-300 font-semibold">
+                  Ailənin Ümumi Kapital Fondu
+                </p>
+                <p className="text-base font-bold text-white font-mono">
+                  {formatAZN(comparison.totalHouseholdCapitalAZN)}
+                </p>
+              </div>
             </div>
 
-            <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-5 gap-4 items-end">
-              {household.members.map((member) => {
-                const age = calculateAge(
-                  member.birthYear,
-                  member.birthMonth,
-                  yearsAhead
-                );
-                const stage = getLifeStage(age);
-                const support = getMemberMonthlyFutureSupport(
-                  member,
-                  yearsAhead
-                );
+            <FamilyScene3D members={household.members} yearsAhead={yearsAhead} />
 
+            {/* Individual Citizen Quick Cards under 3D Stage */}
+            <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-5 gap-3">
+              {household.members.map((member) => {
+                const snap = getCitizenCapitalSnapshot(member, yearsAhead);
                 return (
                   <div
                     key={member.id}
-                    className="rounded-xl bg-slate-900/75 border border-white/10 p-3 flex flex-col items-center text-center"
+                    className="rounded-xl bg-slate-900/75 border border-white/10 p-3 text-center space-y-1"
                   >
-                    <div className="h-[126px] flex items-end justify-center">
-                      <AgingAvatar
-                        age={age}
-                        gender={member.gender}
-                        skinTone={member.skinTone}
-                        hairColor={member.hairColor}
-                        size={104}
-                      />
-                    </div>
-                    <p className="font-semibold text-white text-sm mt-2 truncate w-full">
+                    <p className="font-semibold text-white text-sm truncate">
                       {member.name}
                     </p>
                     <p className="text-xs text-sky-300 font-medium">
-                      {age} yaş · {stage.label}
+                      {snap.age} yaş · {snap.stage.label}
                     </p>
-                    <p className="text-[11px] text-emerald-400 mt-1 font-mono">
-                      +{formatAZN(support.energyDividend + support.ageSupport)}/ay
+                    <p className="text-[11px] text-amber-300 font-mono">
+                      Kapital: {formatAZN(snap.capitalPrincipalAZN)}
+                    </p>
+                    <p className="text-[11px] text-emerald-400 font-mono">
+                      {snap.isChildAccount
+                        ? `18 yaş fondu (+6%/il)`
+                        : `+${formatAZN(
+                            snap.monthlyDividendAZN + snap.monthlyAgeSupportAZN
+                          )}/ay`}
                     </p>
                   </div>
                 );
@@ -303,19 +327,19 @@ export function Dashboard({
               )}
             </div>
 
-            {/* Right: Gələcək Azərbaycan */}
+            {/* Right: Gələcək Azərbaycan (Norway + Alaska + Singapore) */}
             <div className="rounded-2xl border border-emerald-500/30 bg-gradient-to-b from-[#0D2329] to-[#0D172A] p-6 space-y-4">
               <div className="flex items-center justify-between">
                 <div>
                   <span className="text-[11px] uppercase tracking-wider font-semibold text-emerald-400">
-                    Şəffaf və Ədalətli Model
+                    Norveç · Alaska · Sinqapur Modeli
                   </span>
                   <h3 className="text-xl font-bold text-white mt-0.5">
                     Gələcək Azərbaycan
                   </h3>
                 </div>
                 <span className="rounded-lg bg-emerald-500/15 border border-emerald-500/30 px-2.5 py-1 text-xs font-semibold text-emerald-300">
-                  Öz Evi · Borcsuz
+                  Öz Evi · Kapital Fondu
                 </span>
               </div>
 
@@ -328,10 +352,10 @@ export function Dashboard({
                 </div>
                 <div className="flex justify-between py-1.5 border-b border-white/5">
                   <span className="text-slate-400">
-                    Neft-Qaz Rifah Fondu payı ({household.members.length} nəfər)
+                    Vətəndaş Kapitalı 3% Aylıq Temettüsü
                   </span>
                   <span className="text-emerald-300 font-semibold">
-                    +{formatAZN(comparison.futureAz.monthlyEnergyDividend)}
+                    +{formatAZN(comparison.futureAz.monthlyCapitalDividend)}
                   </span>
                 </div>
                 <div className="flex justify-between py-1.5 border-b border-white/5">
@@ -364,58 +388,37 @@ export function Dashboard({
                 </div>
               </div>
 
-              {yearsAhead > 0 && (
-                <div className="rounded-xl bg-emerald-950/40 border border-emerald-500/25 p-3.5 text-xs space-y-1.5">
+              <div className="rounded-xl bg-emerald-950/40 border border-emerald-500/25 p-3.5 text-xs space-y-1.5">
+                <div className="flex justify-between">
+                  <span className="text-slate-300">
+                    Ailənin Toxunulmaz Kapital Fondu ({BASE_YEAR + yearsAhead}):
+                  </span>
+                  <span className="font-bold text-amber-300">
+                    {formatAZN(comparison.totalHouseholdCapitalAZN)}
+                  </span>
+                </div>
+                {comparison.totalChildFutureCapitalAZN > 0 && (
                   <div className="flex justify-between">
                     <span className="text-slate-300">
-                      {yearsAhead} ildə ailənin toplanan yığımı:
-                    </span>
-                    <span className="font-bold text-emerald-300">
-                      {formatAZN(comparison.futureAz.cumulativeSavings)}
-                    </span>
-                  </div>
-                  <div className="flex justify-between">
-                    <span className="text-slate-300">
-                      Şəxsi Sosial Mənzil dəyəri:
+                      Uşaqların 18 Yaş Gələcək Hesabı (6% artım):
                     </span>
                     <span className="font-bold text-sky-300">
-                      {formatAZN(comparison.futureAz.homeEquityAZN)}
+                      {formatAZN(comparison.totalChildFutureCapitalAZN)}
                     </span>
                   </div>
-                </div>
-              )}
-            </div>
-          </section>
-
-          {/* Bottom Highlight Summary Banner */}
-          <section className="rounded-2xl border border-amber-400/30 bg-gradient-to-r from-[#172138] via-[#13293D] to-[#0F2929] p-5 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
-            <div>
-              <p className="text-xs uppercase tracking-wider text-amber-300 font-semibold">
-                Fərq Aynası ({BASE_YEAR + yearsAhead})
-              </p>
-              <p className="text-sm text-slate-200 mt-1">
-                Sərvətlər ədalətli bölündükdə ailənin büdcəsi hər ay{" "}
-                <strong className="text-emerald-300">
-                  +{formatAZN(comparison.monthlyDifferenceAZN)}
-                </strong>{" "}
-                daha güclü olur.
-              </p>
-            </div>
-            {yearsAhead > 0 && (
-              <div className="shrink-0 rounded-xl bg-slate-950/60 border border-emerald-400/30 px-4 py-2.5 text-right">
-                <p className="text-[11px] text-slate-400">
-                  {yearsAhead} illik ümumi rifah fərqi
-                </p>
-                <p className="text-xl font-bold text-emerald-400">
-                  +{formatAZN(comparison.cumulativeAdvantageAZN)}
-                </p>
+                )}
               </div>
-            )}
+            </div>
           </section>
         </div>
       )}
 
-      {/* TAB 2: DIGITAL PASSPORTS */}
+      {/* TAB 2: GƏLƏCƏK BANK */}
+      {activeTab === "bank" && (
+        <GelecekBank household={household} yearsAhead={yearsAhead} />
+      )}
+
+      {/* TAB 3: DIGITAL PASSPORTS */}
       {activeTab === "passports" && (
         <section className="space-y-4">
           <div>
@@ -423,8 +426,8 @@ export function Dashboard({
               Ailənin Rəqəmsal Pasportları ({BASE_YEAR + yearsAhead})
             </h2>
             <p className="text-xs text-slate-400 mt-0.5">
-              Hər bir üzvün pasportu onun cari yaşına, hüquqlarına və aylıq rifah
-              payına uyğun olaraq canlı yenilənir.
+              Hər bir üzvün pasportu onun cari yaşına, kapital hesabına və hüquqlarına
+              uyğun canlı yenilənir.
             </p>
           </div>
           <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
@@ -443,7 +446,7 @@ export function Dashboard({
         </section>
       )}
 
-      {/* TAB 3: MAP & HIGH-SPEED TRAIN */}
+      {/* TAB 4: MAP & HIGH-SPEED TRAIN */}
       {activeTab === "map" && (
         <AzerbaijanMapTravel
           homeCityId={household.cityId}

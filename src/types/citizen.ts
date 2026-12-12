@@ -1,10 +1,6 @@
 export type Gender = "male" | "female";
 
-export type FamilyRole =
-  | "self"
-  | "spouse"
-  | "child"
-  | "parent";
+export type FamilyRole = "self" | "spouse" | "child" | "parent";
 
 export type LifeStageKey =
   | "baby"
@@ -45,9 +41,10 @@ export interface RealLifeFinances {
 
 export interface Household {
   id: string;
+  ownerUserId?: string;
   familyName: string;
   cityId: string;
-  currentCityId: string; // Changes when traveling via Sürət Qatarı
+  currentCityId: string;
   neighborhoodNumber: number;
   houseNumber: number;
   createdAt: string;
@@ -59,16 +56,44 @@ export interface Region {
   id: string;
   name: string;
   subtitle: string;
-  x: number; // 0-100 map percentage X
-  y: number; // 0-100 map percentage Y
-  baseCitizens: number; // Initial demo population count for regional barometer
+  x: number;
+  y: number;
+  baseCitizens: number;
   avgRentAZN: number;
   highlight: string;
+}
+
+export interface CitizenCapitalSnapshot {
+  memberId: string;
+  age: number;
+  stage: LifeStageInfo;
+  isChildAccount: boolean; // true if age < 18 (100% compounding youth fund)
+  capitalPrincipalAZN: number; // Personal Sovereign Capital Principal (Norway/Alaska)
+  annualFundYieldAZN: number; // 6% total annual return
+  monthlyDividendAZN: number; // 3% rule payout for 18+ (0 for <18, compounded instead)
+  annualReinvestedAZN: number; // 3% reinvested for 18+, 6% + annual grant for <18
+  monthlyAgeSupportAZN: number; // Pension / education / early-childhood support
+  iban: string;
+  cardNumberMasked: string;
+  cardNumberFull: string;
+  cardExpiry: string;
+}
+
+export interface BankTransaction {
+  id: string;
+  dateLabel: string;
+  title: string;
+  category: "dividend" | "compound" | "support" | "housing";
+  amountAZN: number;
+  accountLabel: string;
 }
 
 export interface EconomicProjection {
   yearsAhead: number;
   targetYear: number;
+  memberSnapshots: CitizenCapitalSnapshot[];
+  totalHouseholdCapitalAZN: number;
+  totalChildFutureCapitalAZN: number;
   realLife: {
     monthlyIncome: number;
     monthlyExpenses: number;
@@ -82,7 +107,7 @@ export interface EconomicProjection {
   };
   futureAz: {
     monthlyEarnedIncome: number;
-    monthlyEnergyDividend: number;
+    monthlyCapitalDividend: number;
     monthlyAgeRightsSupport: number;
     monthlyTotalIncome: number;
     monthlyLivingExpenses: number;
